@@ -1513,7 +1513,8 @@ mod tests {
     // error instead of answering "false".
     #[test]
     fn rename_tag_propagates_probe_errors_instead_of_treating_them_as_no_collision() {
-        let conn = mk_conn();
+        // rusqlite 0.41 made `Connection::authorizer` take `&mut self`.
+        let mut conn = mk_conn();
         let p = create_project(&conn, "P").unwrap();
         let tag_id = tag_project(&conn, &p.id, "old-name").unwrap();
 

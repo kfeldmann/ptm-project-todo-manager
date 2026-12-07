@@ -1,8 +1,12 @@
-FROM --platform=linux/amd64 rust:1.98-alpine
+FROM --platform=linux/amd64 rust:1.100.1-alpine
 
 # C toolchain required by rusqlite's "bundled" feature (compiles SQLite from source).
 # On Alpine, gcc already targets musl natively — no wrapper needed.
-RUN apk add --no-cache build-base
+# cargo-audit (community repo) for the post-test audit step in this script.
+# Alpine ships it as a static binary with no extra dependencies; it fetches
+# the RustSec advisory DB with an in-process git client (gix), so no system
+# git is required.
+RUN apk add --no-cache build-base cargo-audit
 
 # Pre-create the Cargo cache dir with open permissions so any host UID can write
 # when the container is run as the host user (--user uid:gid).

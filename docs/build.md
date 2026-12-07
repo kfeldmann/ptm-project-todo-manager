@@ -8,6 +8,12 @@ cargo run              # build + run debug binary
 ./build/run            # for the user only. Run the build container interactively
 ```
 
+The `build-linux-glibc` and `build-linux-musl-x86_64` scripts run `cargo audit`
+after the tests: `Cargo.lock` is checked against the RustSec advisory DB
+(fetched over HTTPS into `CARGO_HOME` in the cargo-cache volume; no system
+`git` is needed). The audit exits nonzero on a known vulnerability, aborting
+the build.
+
 There are some warnings when building `md` and `enc` because they reuse code
 from `ptm` so some variables are unused. Ignore these.
 

@@ -23,7 +23,7 @@ path = "src/bin/enc/main.rs"
 [dependencies]
 ratatui = { version = "0.30.2", default-features = false, features = ["crossterm", "layout-cache"] }
 crossterm = "0.29.0"
-rusqlite = { version = "0.40.2", default-features = false, features = ["bundled"] }
+rusqlite = { version = "0.41.1", default-features = false, features = ["bundled"] }
 uuid = { version = "1.26.0", features = ["v4"] }
 chrono = { version = "0.4.45", default-features = false, features = ["std"] }
 anyhow = "1.0"
@@ -44,23 +44,29 @@ clap = { version = "4.6", features = ["derive"] }
 #     verified working against real S3 — but it puts a cmake/nasm/perl build
 #     of aws-lc-sys into the Docker cross-build images (build/Dockerfile*),
 #     which currently install only a C toolchain.
-#   * Upgrade to rust-s3 0.38 + `aws-creds/rustls-tls-ring`, which selects
-#     `ring` through a new `__rustls-ring` feature.  `cargo tree -i
-#     aws-lc-sys` then reports nothing, but attohttpc 0.30.1 only recognises
-#     `__rustls`, so TLS ends up *disabled* — `head_object` fails with "TLS
-#     is disabled, activate one of the tls- features" rather than a handshake
-#     error, which would be a silent downgrade in production.
+#   * Select `ring` through `aws-creds/rustls-tls-ring` → attohttpc's
+#     `tls-rustls-webpki-roots-ring` → `__rustls-ring`.  Verified against
+#     attohttpc 0.30.1's source: its `src/tls/mod.rs` compiles the rustls
+#     connector only under `__rustls`, never under `__rustls-ring` — the
+#     `-ring` features configure a provider for a connector that is not
+#     compiled, so TLS ends up *disabled* ("TLS is disabled, activate one of
+#     the tls- features" at request time instead of a handshake error), a
+#     silent downgrade in production.  attohttpc fixed this in 0.32 (connector
+#     now under `any(__rustls, __rustls-ring)`), but rust-s3 0.39 still pins
+#     attohttpc ^0.30.
 #
-# Revisit when attohttpc (>= 0.32) understands `__rustls-ring` through the
-# rust-s3 dependency chain, or when the build images gain cmake/nasm/perl.
-rust-s3 = { version = "0.37", default-features = false, features = ["sync-rustls-tls"] }
+# Revisit when rust-s3 upgrades to attohttpc >= 0.32, or when the build images
+# gain cmake/nasm/perl and we drop `ring` for `aws_lc_rs`.
+rust-s3 = { version = "0.39", default-features = false, features = ["sync-rustls-tls"] }
 rustls = { version = "0.23", default-features = false, features = ["ring", "tls12", "std"] }
-zip = { version = "8", default-features = false, features = ["deflate-flate2-zlib-rs"] }
+zip = { version = "9", default-features = false, features = ["deflate-flate2-zlib-rs"] }
 aes-gcm = { version = "0.11", features = ["getrandom"] }
 base64 = "0.22"
 getrandom = "0.4"
 sha2 = { version = "0.11", default-features = false, features = ["alloc"] }
-pulldown-cmark = { version = "0.13.4", default-features = false }
+# 0.13.6 fixes RUSTSEC-2026-0414 and RUSTSEC-2026-0433 (both DoS via
+# ENABLE_WIKILINKS, which the md viewer and journal rendering enable).
+pulldown-cmark = { version = "0.13.6", default-features = false }
 unicode-width = "0.2"
 spellbook = "0.4.2"
 
@@ -69,4 +75,4 @@ tempfile = "3"
 # Test-only features: `trace` counts executed statements (#10 regression tests) and
 # `hooks` lets the authorizer inject a failing probe (#11). Dev-dependency features
 # are unified into test builds only, so the shipped binaries do not carry them.
-rusqlite = { version = "0.40.2", default-features = false, features = ["bundled", "trace", "hooks"] }
+rusqlite = { version = "0.41.1", default-features = false, features = ["bundled", "trace", "hooks"] }

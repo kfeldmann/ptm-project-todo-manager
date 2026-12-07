@@ -37,6 +37,22 @@ docker run --rm \
   "$IMAGE" \
   cargo test --bin "$BINARY"
 
+echo "==> Auditing dependencies (cargo audit) inside container..."
+# Reads Cargo.lock against the RustSec advisory DB. The DB is cloned into
+# CARGO_HOME (/cargo-cache) on the first run and updated on later runs, so it
+# is cached in the named volume. Exits nonzero if a vulnerability is found,
+# which aborts the build. HOME is set to the writable cache dir because the
+# git client used to fetch the DB (gix, in-process — no system git) reads
+# global git config under $HOME, which does not exist for the --user UID.
+docker run --rm \
+  --platform linux/amd64 \
+  --user "$(id -u):$(id -g)" \
+  --env HOME=/cargo-cache \
+  --volume "$PROJ_DIR:/workspace" \
+  --volume "$CARGO_VOLUME:/cargo-cache" \
+  "$IMAGE" \
+  cargo audit
+
 echo "==> Building $BINARY (release, glibc >= $GLIBC_MIN) inside container..."
 docker run --rm \
   --platform linux/amd64 \

@@ -55,7 +55,12 @@ pub fn unpack(zip_bytes: &[u8]) -> Result<(Vec<u8>, Option<Vec<u8>>)> {
             let mut entry = archive
                 .by_index(i)
                 .with_context(|| format!("Failed to read zip entry {}", i))?;
-            let name = entry.name().to_string();
+            // zip 9 returns the entry name as `ZipResult<Cow<str>>`; the error
+            // case is a malformed name encoding, not a missing entry.
+            let name = entry
+                .name()
+                .with_context(|| format!("Failed to read name of zip entry {}", i))?
+                .into_owned();
             let mut buf = Vec::new();
             entry
                 .read_to_end(&mut buf)

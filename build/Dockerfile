@@ -1,4 +1,4 @@
-FROM --platform=linux/amd64 rust:1.98-slim-trixie
+FROM --platform=linux/amd64 rust:1.100.1-slim-trixie
 
 
 # C toolchain required by rusqlite's "bundled" feature (compiles SQLite from source).
@@ -14,6 +14,12 @@ RUN apt-get update \
 # *before* we redirect CARGO_HOME to the runtime volume below, so the binary
 # persists in the image layer and is always available in PATH.
 RUN cargo install cargo-zigbuild
+
+# cargo-audit for the post-test audit step in build-linux-glibc. Debian does
+# not package cargo-audit, so install it from crates.io. It fetches the
+# RustSec advisory DB with an in-process git client (gix) over HTTPS, so
+# no system git is required.
+RUN cargo install --locked cargo-audit@0.23.0
 
 # Pre-create the Cargo cache dir with open permissions so any host UID can write
 # when the container is run as the host user (--user uid:gid).

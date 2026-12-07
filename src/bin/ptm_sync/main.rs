@@ -348,6 +348,13 @@ pub fn prompt_continue_without_pull(paths: &Paths, reason: &str) -> Result<()> {
 /// tests drive `run_end` (and therefore the TLS handshake) without going
 /// through `main`, which is why `S3Client::new` calls it too.  Idempotent — a
 /// provider that is already installed wins and the error is ignored.
+///
+/// `ring::default_provider` is deprecated from rustls 0.23.47 because ring
+/// cannot offer the post-quantum key exchanges that aws-lc-rs can.  Using
+/// `ring` here is deliberate (pure Rust, no cmake/nasm/perl in the
+/// cross-build images — see the Cargo.toml comment), so the deprecation is
+/// explicitly accepted rather than switched away from.
+#[allow(deprecated)]
 pub fn install_crypto_provider() {
     let _ = rustls::crypto::ring::default_provider().install_default();
 }
